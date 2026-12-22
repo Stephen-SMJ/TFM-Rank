@@ -1,0 +1,26 @@
+# Only source, tests and documentation belong in this repository.
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+.env*
+*.pem
+*.key
+*.log
+*.npz
+*.npy
+*.csv
+*.parquet
+*.pkl
+*.ckpt
+*.pt
+*.pth
+*.safetensors
+data/
+outputs/
+checkpoints/
