@@ -4,9 +4,9 @@
 
 <p>
   <a href="https://stephen-smj.github.io/TFM-Rank/"><img src="https://img.shields.io/badge/Project-Website-1E40AF?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Project Website"></a>
-  <a href="#citation"><img src="https://img.shields.io/badge/Paper-PDF-B91C1C?style=for-the-badge&logo=arxiv&logoColor=white" alt="Paper"></a>
+  <a href="#citation"><img src="https://img.shields.io/badge/Paper-Preprint-B91C1C?style=for-the-badge&logo=arxiv&logoColor=white" alt="Paper"></a>
   <a href="https://github.com/Stephen-SMJ/TFM-Rank"><img src="https://img.shields.io/badge/GitHub-Code-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub"></a>
-  <a href="https://huggingface.co/"><img src="https://img.shields.io/badge/Hugging%20Face-Models%20%26%20Data-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black" alt="Hugging Face"></a>
+  <a href="https://huggingface.co/Stephen-SMJ/TFM-Rank-Adapters"><img src="https://img.shields.io/badge/Hugging%20Face-Adapters-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black" alt="Hugging Face"></a>
 </p>
 
 <p>
@@ -35,11 +35,11 @@
 
 ## Highlights
 
-- **Top-Ranked Accuracy & Pareto Efficiency:** Across 8 benchmarks (MSLR-WEB30K, Yahoo! Set 1, Istella, Amazon ESCI US/ES/JP, MovieLens 1M, Jester) and 7 budgets, **TFM-Rank** ranks **#1 among 26 configurations** (`0.7167` mean NDCG@10), outperforming fine-tuned MixturePFN at **5.5&times;** higher speed and per-query retrieval (Vos) by **+2.63 NDCG@10 points** at **7.3&times;** higher speed.
-- **Ultra-Fast Training-Free Variant:** **TFM-Rank Lite** skips adapter training while reaching `0.7082` mean NDCG@10, delivering a **48.7&times;** end-to-end speedup over per-query retrieval and **36.3&times;** over MixturePFN.
-- **8&times; Context Efficiency:** With only **128 context rows** per request, TFM-Rank reaches `0.6951` mean NDCG@10—matching per-query retrieval using **1,024 rows** (`0.6940`).
-- **Generalizes Across 6 TFM Backbones:** Both TFM-Rank and TFM-Rank Lite outperform per-query retrieval and random selection in **all 42/42** backbone–budget combinations across TabPFN-2.6, TabPFN-3, TabPFN-3.5, TabICLv2, LimiX-16M, and LimiX-2.
-- **Millions of Candidates on a Single GPU:** Warm serving latency stays at **26.7–67.6 ms** (**22&times;–64&times;** faster than per-query retrieval), scaling to **7.29 million historical candidates** (23,107 queries on Istella) on a single RTX 4090.
+- **Ranking accuracy and efficiency:** Across 8 benchmarks (MSLR-WEB30K, Yahoo! Set 1, Istella, Amazon ESCI US/ES/JP, MovieLens 1M, Jester) and 7 budgets, **TFM-Rank** ranks first among 26 configurations (`0.7167` mean NDCG@10), outperforming MixturePFN at **5.5&times;** lower runtime and per-query retrieval (Vos) by **+2.63 NDCG@10 points** at **7.3&times;** lower runtime.
+- **Training-free variant:** **TFM-Rank Lite** omits adapter training while reaching `0.7082` mean NDCG@10, achieving a **48.7&times;** end-to-end speedup over per-query retrieval and **36.3&times;** over MixturePFN.
+- **Small-budget performance:** With 128 context rows per request, TFM-Rank reaches `0.6951` mean NDCG@10, comparable to per-query retrieval using 1,024 rows (`0.6940`).
+- **Cross-backbone generalization:** Both TFM-Rank and TFM-Rank Lite outperform per-query retrieval and random selection in all **42/42** backbone-budget combinations across TabPFN-2.6, TabPFN-3, TabPFN-3.5, TabICLv2, LimiX-16M, and LimiX-2.
+- **Single-GPU scalability:** Warm serving latency stays at **26.7–67.6 ms** (**22&times;–64&times;** faster than per-query retrieval), scaling to **7.29 million historical candidates** (23,107 queries on Istella) on a single RTX 4090.
 
 ---
 
