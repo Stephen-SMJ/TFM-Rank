@@ -1,4 +1,4 @@
-"""Run one history/validation/test split, or a small synthetic smoke test."""
+"""Command-line entry point for TFM-Rank and TFM-Rank Lite."""
 
 import argparse
 from pathlib import Path
@@ -11,7 +11,7 @@ from tfm_rank import Queries, TabPFN35, TFMRank, ndcg10
 
 
 def example(seed):
-    """Synthetic, disjoint query lists. Candidate rows are in random order."""
+    """Generate a synthetic ranking split with disjoint history, val, and test queries."""
     rng = np.random.default_rng(seed)
     qid = np.repeat(np.arange(48), 8)
     X = rng.normal(size=(len(qid), 6))
@@ -22,7 +22,7 @@ def example(seed):
 
 
 class DemoRidge:
-    """Offline wiring check only. The paper uses a frozen tabular backbone."""
+    """Lightweight Ridge regression backbone for fast CPU demos and tests."""
 
     def __init__(self, X, y):
         self.reg = Ridge().fit(X, y)
@@ -32,6 +32,7 @@ class DemoRidge:
 
 
 def load(path):
+    """Load pre-split ``train``, ``val``, and ``test`` arrays from an NPZ archive."""
     with np.load(path, allow_pickle=False) as data:
         return tuple(
             Queries(data[f"X_{s}"], data[f"qid_{s}"], data[f"y_{s}"])
@@ -61,10 +62,10 @@ def main():
         parser.error("Test IDs must be disjoint from history and validation IDs")
     if args.checkpoint:
         backbone = TabPFN35(args.checkpoint, args.device)
-        print("TabPFN-3.5")
+        print("Backbone: TabPFN-3.5")
     else:
         backbone = DemoRidge
-        print("Synthetic wiring check with Ridge. This is not a paper result.")
+        print("Backbone: DemoRidge (synthetic CPU demo)")
     model = TFMRank(
         backbone,
         args.budget,

@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TFM-Rank: Efficient In-Context Learning to Rank with Tabular Foundation Models</title>
+  <meta name="description" content="TFM-Rank combines adaptive query clustering, Anchored Compression, cached contexts, and a shared ranking adapter for efficient in-context learning to rank with tabular foundation models.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Sticky Top Navigation -->
+  <header class="top-nav">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <span class="brand-dot"></span>
+        <span>TFM-Rank</span>
+      </a>
+      <nav class="nav-links" aria-label="Section navigation">
+        <a href="#overview">Overview</a>
+        <a href="#method">Method</a>
+        <a href="#results">Results</a>
+        <a href="#backbones">Backbones</a>
+        <a href="#ablations">Ablations</a>
+        <a href="#efficiency">Efficiency</a>
+        <a href="#quickstart">Code &amp; BibTeX</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container hero-inner">
+        <div class="eyebrow">In-Context Learning to Rank &middot; Tabular Foundation Models</div>
+        <h1 class="hero-title">
+          TFM-Rank: Efficient In-Context Learning to Rank<br class="desktop-br">
+          with Tabular Foundation Models
+        </h1>
+
+        <p class="hero-authors">
+          Maojun Sun, Yancheng Yuan, Binyan Jiang, Ruijian Han, Jian Huang
+          <span class="affiliation">The Hong Kong Polytechnic University &middot; Preprint 2026</span>
+        </p>
+
+        <!-- Three Primary Links (Paper, GitHub, Hugging Face) -->
+        <div class="link-pills" role="group" aria-label="Project links">
+          <a class="pill pill-paper" href="#citation">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="16" y1="13" x2="8" y2="13"/>
+              <line x1="16" y1="17" x2="8" y2="17"/>
+              <polyline points="10 9 9 9 8 9"/>
+            </svg>
+            <span>Paper</span>
+          </a>
+          <a class="pill pill-github" href="https://github.com/Stephen-SMJ/TFM-Rank" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+              <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.09 3.3 9.4 7.87 10.92.58.11.79-.25.79-.55v-2.02c-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.96 10.96 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.07.78 2.15v3.19c0 .31.21.67.8.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/>
+            </svg>
+            <span>GitHub</span>
+          </a>
+          <a class="pill pill-hf" href="https://huggingface.co/" target="_blank" rel="noopener noreferrer">
+            <img src="assets/hf-logo.png" alt="" class="hf-icon" aria-hidden="true">
+            <span>Hugging Face</span>
+          </a>
+        </div>
+
+        <!-- Headline Metric Strip -->
+        <div class="kpi-grid">
+          <div class="kpi-card kpi-red">
+            <div class="kpi-value">0.7167</div>
+            <div class="kpi-label">#1 of 26 Configurations</div>
+            <div class="kpi-sub">Mean NDCG@10 across 8 tasks &amp; 7 budgets</div>
+          </div>
+          <div class="kpi-card kpi-violet">
+            <div class="kpi-value">48.7&times;</div>
+            <div class="kpi-label">Lite End-to-End Speedup</div>
+            <div class="kpi-sub">7.3&times; for TFM-Rank vs. per-query retrieval</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-value">42 / 42</div>
+            <div class="kpi-label">Cross-Backbone Wins</div>
+            <div class="kpi-sub">Both variants beat Vos &amp; Random on 6 TFMs</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-value">7.29M</div>
+            <div class="kpi-label">Single-GPU Scale</div>
+            <div class="kpi-sub">Istella history processed on one RTX 4090</div>
+          </div>
+        </div>
+
+        <!-- Hero Figure 1 -->
+        <figure class="figure-card hero-figure">
+          <button class="figure-zoom-btn" type="button" data-zoom="assets/figure1_pareto.png" data-caption="Figure 1. Mean NDCG@10 versus end-to-end runtime (160 queries) across 26 configurations, 8 benchmarks, and 7 context budgets. Both TFM-Rank and TFM-Rank Lite sit on the Pareto frontier.">
+            <img src="assets/figure1_pareto.png" alt="Figure 1: Mean NDCG@10 versus runtime across 26 configurations">
+            <span class="zoom-hint">Click to enlarge</span>
+          </button>
+          <figcaption>
+            <strong>Figure 1. Accuracy–efficiency Pareto frontier across 26 configurations.</strong>
+            Averaged across 8 search and recommendation benchmarks and 7 context budgets (128 to 8,192 rows).
+            <span class="tag-red">TFM-Rank</span> ranks first overall (0.7167 NDCG@10 in 18.85 s, 5.5&times; faster than MixturePFN),
+            while the training-free <span class="tag-violet">TFM-Rank Lite</span> reaches 0.7082 in 2.84 s (48.7&times; faster than Vos and 36.3&times; faster than MixturePFN).
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Abstract & Problem Overview -->
+    <section id="overview" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Overview</span>
+          <h2>Breaking the Context–Latency Trade-Off in In-Context Ranking</h2>
+        </div>
+
+        <div class="abstract-box">
+          <p>
+            Tabular foundation models (TFMs) such as TabPFN, TabICLv2, and LimiX enable learning to rank through in-context learning, predicting candidate relevance directly from historical examples. However, historical search and recommendation logs vastly exceed TFM context limits. <strong>Per-query retrieval</strong> preserves local relevance but spends <strong>98.2%</strong> of request time repeatedly re-encoding overlapping histories, while a <strong>single shared context</strong> loses query specificity and uniform sampling drops rare high-relevance items.
+          </p>
+          <p>
+            <strong>TFM-Rank</strong> resolves this trade-off by clustering historical queries, compressing each cluster with <em>Anchored Compression</em> to guarantee within-query relevance contrasts, caching encoded TFM states offline, and refining frozen predictions with a lightweight <em>Shared Ranking Adapter</em> trained on NDCG@10-weighted pairwise preferences. Its training-free counterpart, <strong>TFM-Rank Lite</strong>, skips adapter training to minimize offline preparation cost.
+          </p>
+        </div>
+
+        <div class="compare-grid">
+          <div class="compare-card">
+            <div class="compare-badge badge-muted">Per-Query Retrieval (Vos)</div>
+            <h3>Local but Redundant</h3>
+            <p>Retrieves neighboring historical queries per request and refits the TFM from scratch every time—taking <strong>138.26 s</strong> per 160 queries (1.8 s warm latency on MSLR-WEB30K).</p>
+          </div>
+          <div class="compare-card compare-highlight-violet">
+            <div class="compare-badge badge-violet">TFM-Rank Lite (Training-Free)</div>
+            <h3>Cached &amp; Contrast-Preserving</h3>
+            <p>Adaptive query clustering + Anchored Compression + cached TFM states. Zero parameter updates, <strong>2.84 s</strong> end-to-end (<strong>48.7&times;</strong> faster than Vos) and <strong>+1.78</strong> NDCG@10 points.</p>
+          </div>
+          <div class="compare-card compare-highlight-red">
+            <div class="compare-badge badge-red">TFM-Rank (Full Framework)</div>
+            <h3>Beyond-Window Preference Learning</h3>
+            <p>Adds a 16K-parameter zero-init shared adapter trained on NDCG@10-weighted RankNet across cached and uncached rows—<strong>#1 accuracy (0.7167)</strong> with <strong>128 rows matching Vos at 1,024 rows</strong>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Method Section -->
+    <section id="method" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Method</span>
+          <h2>How TFM-Rank Works</h2>
+          <p class="section-lead">Three modular components built around reusable cached TFM states and ranking-aligned preference learning.</p>
+        </div>
+
+        <figure class="figure-card">
+          <button class="figure-zoom-btn" type="button" data-zoom="assets/figure2_overview.png" data-caption="Figure 2. Overview of TFM-Rank: (A–B) Adaptive Query Clustering and Anchored Compression, (C) Routed inference against cached TFM states, (D) Shared ranking adapter, and (Bottom) Leakage-free offline adapter training.">
+            <img src="assets/figure2_overview.png" alt="Figure 2: Overview of the TFM-Rank framework">
+            <span class="zoom-hint">Click to enlarge</span>
+          </button>
+          <figcaption>
+            <strong>Figure 2. Framework overview.</strong>
+            (A&ndash;B) Historical queries are grouped via k-means and compressed into reusable <em>B</em>-row contexts preserving highest- and lowest-grade anchors.
+            (C) Incoming queries route to their nearest cluster center so all candidates share one cached TFM state.
+            (D &amp; Bottom) A shared bias-free residual adapter is fine-tuned offline using leakage-free two-fold cross-fitting and NDCG@10-weighted RankNet loss.
+          </figcaption>
+        </figure>
+
+        <div class="cards-3">
+          <article class="feature-card">
+            <div class="step-num">01</div>
+            <h3>Adaptive Query Clustering</h3>
+            <p>Summarizes each query by its candidate feature distribution, partitions historical queries via k-means across <em>C</em> &isin; {1, 2, 3, 4}, selects <em>C*</em> on validation NDCG@10, and caches one reusable TFM context per cluster.</p>
+          </article>
+          <article class="feature-card">
+            <div class="step-num">02</div>
+            <h3>Anchored Compression</h3>
+            <p>Distributes row quotas evenly across up to <em>B</em>/2 lists per cluster and retains both highest- and lowest-grade candidates per list, guaranteeing preservation of the full within-query relevance range.</p>
+          </article>
+          <article class="feature-card">
+            <div class="step-num">03</div>
+            <h3>Shared Ranking Adapter</h3>
+            <p>A zero-initialized 16-unit SiLU bottleneck (16,400 trainable parameters) refines frozen TFM scores using NDCG@10 swap-weighted pairwise preferences over all historical lists—including candidates omitted during compression.</p>
+          </article>
+        </div>
+
+        <!-- Theoretical Insights Strip -->
+        <div class="theory-strip">
+          <div class="theory-item">
+            <h4>Proposition 3.1 &middot; Contrast Preservation</h4>
+            <p>Anchored Compression guarantees retention of max <em>y</em> &minus; min <em>y</em> for every mixed-grade list with quota &ge; 2, whereas uniform sampling drops a unique top item with probability 1 &minus; <em>b<sub>q</sub></em>/<em>n<sub>q</sub></em>.</p>
+          </div>
+          <div class="theory-item">
+            <h4>Proposition 3.2 &middot; Locality vs. Sample Size</h4>
+            <p>Expected scoring error decomposes into within-cluster query dispersion <em>L</em><sup>2</sup><em>W</em>(<em>C</em>) plus cluster estimation variance &sigma;<sup>2</sup>/<em>m<sub>c</sub></em><sup>&alpha;</sup>, formalizing why optimal <em>C</em> adapts across tasks and budgets.</p>
+          </div>
+          <div class="theory-item">
+            <h4>Proposition 3.3 &middot; Reuse Break-Even</h4>
+            <p>With online routing cost <em>O</em>(<em>C*d</em>) independent of history size <em>Q</em>, cached contexts overtake per-query retrieval after just <strong>4&ndash;5 requests</strong> (Lite) and <strong>26&ndash;27 requests</strong> (TFM-Rank).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RQ1: Budget Scaling -->
+    <section id="results" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">RQ1 &middot; Overall Performance &amp; Context Scaling</span>
+          <h2>8&times; Context Efficiency Across Eight Benchmarks</h2>
+          <p class="section-lead">Evaluated on web search (MSLR-WEB30K, Yahoo! Set 1, Istella), product search (Amazon ESCI US, Spain, Japan), and recommendation (MovieLens 1M, Jester).</p>
+        </div>
+
+        <figure class="figure-card">
+          <button class="figure-zoom-btn" type="button" data-zoom="assets/figure3_budgets.png" data-caption="Figure 3. Test NDCG@10 as the context budget scales from 128 to 8,192 rows across all eight search and recommendation benchmarks.">
+            <img src="assets/figure3_budgets.png" alt="Figure 3: Test NDCG@10 scaling from 128 to 8,192 rows across 8 benchmarks">
+            <span class="zoom-hint">Click to enlarge</span>
+          </button>
+          <figcaption>
+            <strong>Figure 3. Scaling with context budget (128 to 8,192 rows).</strong>
+            Each point averages three historical pool draws with TabPFN-3.5. TFM-Rank outperforms tuned GBDT in all 56/56 task&ndash;budget settings and outperforms Vos in 50/56, with both variants beating Vos on average at every budget.
+          </figcaption>
+        </figure>
+
+        <div class="callout-row">
+          <div class="callout-pill">
+            <strong>128 rows &asymp; 1,024 rows</strong>
+            <span>TFM-Rank at 128 rows (0.6951) matches Vos at 1,024 rows (0.6940)—an 8&times; reduction in context size.</span>
+          </div>
+          <div class="callout-pill">
+            <strong>+13.60 pts on Istella</strong>
+            <span>At tight budgets (<em>B</em> = 128), TFM-Rank leads Vos by +5.41 points on average, reaching +13.60 on Istella and +5.09 on MSLR-WEB30K.</span>
+          </div>
+          <div class="callout-pill">
+            <strong>56 / 56 over Tuned GBDT</strong>
+            <span>Outperforms validation-tuned LightGBM, CatBoost YetiRank/QuerySoftMax, and XGBoost LambdaMART in every task&ndash;budget combination.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RQ2: Cross-Backbone Generalization -->
+    <section id="backbones" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">RQ2 &middot; Cross-Backbone Generalization</span>
+          <h2>First and Second Across All Six TFM Backbones</h2>
+          <p class="section-lead">Both TFM-Rank and TFM-Rank Lite outperform per-query retrieval and random selection in every single one of the 42 backbone&ndash;budget combinations.</p>
+        </div>
+
+        <figure class="figure-card">
+          <button class="figure-zoom-btn" type="button" data-zoom="assets/figure4_backbones.png" data-caption="Figure 4. Ranking quality versus model runtime across six TFM backbones (TabPFN-2.6, TabPFN-3, TabPFN-3.5, TabICLv2, LimiX-16M, LimiX-2).">
+            <img src="assets/figure4_backbones.png" alt="Figure 4: Cross-backbone accuracy versus model runtime across 6 TFMs">
+            <span class="zoom-hint">Click to enlarge</span>
+          </button>
+          <figcaption>
+            <strong>Figure 4. Cross-backbone accuracy–time frontiers across six TFM families.</strong>
+            Across 42 backbone&ndash;budget combinations, both variants beat Vos and random selection 42/42 times, while TFM-Rank beats Lite in 37/42 combinations.
+          </figcaption>
+        </figure>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Backbone</th>
+                <th class="num">TFM-Rank</th>
+                <th class="num">TFM-Rank Lite</th>
+                <th class="num">Vos</th>
+                <th class="num">Random</th>
+                <th class="num">TFM-Rank Speedup</th>
+                <th class="num">Lite Speedup</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>TabPFN-2.6</strong></td>
+                <td class="num best-red">0.7083</td>
+                <td class="num best-violet">0.7050</td>
+                <td class="num">0.6900</td>
+                <td class="num">0.6773</td>
+                <td class="num">5.1&times;</td>
+                <td class="num">43.4&times;</td>
+              </tr>
+              <tr>
+                <td><strong>TabPFN-3</strong></td>
+                <td class="num best-red">0.7103</td>
+                <td class="num best-violet">0.7022</td>
+                <td class="num">0.6761</td>
+                <td class="num">0.6741</td>
+                <td class="num">5.5&times;</td>
+                <td class="num">43.3&times;</td>
+              </tr>
+              <tr>
+                <td><strong>TabPFN-3.5</strong></td>
+                <td class="num best-red">0.7167</td>
+                <td class="num best-violet">0.7082</td>
+                <td class="num">0.6904</td>
+                <td class="num">0.6764</td>
+                <td class="num">7.5&times;</td>
+                <td class="num">55.7&times;</td>
+              </tr>
+              <tr>
+                <td><strong>TabICLv2</strong></td>
+                <td class="num best-red">0.7105</td>
+                <td class="num best-violet">0.7015</td>
+                <td class="num">0.6833</td>
+                <td class="num">0.6711</td>
+                <td class="num">4.7&times;</td>
+                <td class="num">50.8&times;</td>
+              </tr>
+              <tr>
+                <td><strong>LimiX-16M</strong></td>
+                <td class="num best-red">0.7057</td>
+                <td class="num best-violet">0.6939</td>
+                <td class="num">0.6768</td>
+                <td class="num">0.6562</td>
+                <td class="num">2.1&times;</td>
+                <td class="num">34.5&times;</td>
+              </tr>
+              <tr>
+                <td><strong>LimiX-2</strong></td>
+                <td class="num best-red">0.7138</td>
+                <td class="num best-violet">0.7107</td>
+                <td class="num">0.6806</td>
+                <td class="num">0.6599</td>
+                <td class="num">2.2&times;</td>
+                <td class="num">30.8&times;</td>
+              </tr>
+              <tr class="summary-row">
+                <td><strong>Mean (42 settings)</strong></td>
+                <td class="num best-red">0.7109</td>
+                <td class="num best-violet">0.7036</td>
+                <td class="num">0.6829</td>
+                <td class="num">0.6692</td>
+                <td class="num"><strong>2.8&times;</strong></td>
+                <td class="num"><strong>36.1&times;</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- RQ3 & RQ4: Ablations & Cluster Dynamics -->
+    <section id="ablations" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">RQ3 &amp; RQ4 &middot; Mechanism Analysis</span>
+          <h2>Every Component Contributes—and Uncached History Drives Adapter Gains</h2>
+        </div>
+
+        <!-- Interactive Table Switcher -->
+        <div class="tab-bar" role="tablist" aria-label="Ablation tables">
+          <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="tab-components">
+            Component Ablations (Table 1)
+          </button>
+          <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="tab-supervision">
+            Adapter Supervision Controls (Table 2)
+          </button>
+        </div>
+
+        <div id="tab-components" class="tab-panel active">
+          <div class="ablation-bars">
+            <div class="ablation-item">
+              <div class="ablation-head">
+                <span><strong>Anchored Compression</strong> vs. Uniform sampling</span>
+                <span class="gain-badge">+1.64 pts (+2.35%)</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width: 100%"></div></div>
+              <div class="ablation-note">95% CI [+1.38, +1.91] &middot; Largest single gain: <strong>+6.25 pts (+8.81%)</strong> on Istella</div>
+            </div>
+            <div class="ablation-item">
+              <div class="ablation-head">
+                <span><strong>Nearest-Center Routing</strong> vs. Shuffled routes</span>
+                <span class="gain-badge">+1.10 pts (+1.55%)</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width: 67%"></div></div>
+              <div class="ablation-note">95% CI [+0.89, +1.29] &middot; Up to <strong>+2.56 pts (+5.37%)</strong> on MSLR-WEB30K</div>
+            </div>
+            <div class="ablation-item">
+              <div class="ablation-head">
+                <span><strong>Shared Ranking Adapter</strong> vs. Training-free Lite</span>
+                <span class="gain-badge">+0.85 pts (+1.20%)</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width: 52%"></div></div>
+              <div class="ablation-note">95% CI [+0.67, +1.04] &middot; Improves all 8 benchmarks (up to <strong>+3.31%</strong> on MSLR-WEB30K)</div>
+            </div>
+            <div class="ablation-item">
+              <div class="ablation-head">
+                <span><strong>k-Means Query Clustering</strong> vs. Shuffled assignments</span>
+                <span class="gain-badge">+0.37 pts (+0.52%)</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width: 23%"></div></div>
+              <div class="ablation-note">95% CI [+0.20, +0.53] &middot; Improves 6 of 8 benchmarks at fixed cluster counts</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-supervision" class="tab-panel">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Benchmark</th>
+                  <th class="num">Lite</th>
+                  <th class="num">Cached Only</th>
+                  <th class="num">Uncached Only</th>
+                  <th class="num">Pointwise MSE</th>
+                  <th class="num">Per-Cluster</th>
+                  <th class="num">TFM-Rank (Shared)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>MovieLens 1M</td><td class="num">67.32</td><td class="num">67.24</td><td class="num">68.56</td><td class="num">68.10</td><td class="num">68.52</td><td class="num best-red">68.56</td></tr>
+                <tr><td>Istella</td><td class="num">75.87</td><td class="num">75.69</td><td class="num">77.09</td><td class="num">76.00</td><td class="num">77.20</td><td class="num best-red">77.22</td></tr>
+                <tr><td>Yahoo! Set 1</td><td class="num">69.02</td><td class="num">68.94</td><td class="num">69.57</td><td class="num">69.51</td><td class="num">69.62</td><td class="num best-red">69.55</td></tr>
+                <tr><td>MSLR-WEB30K</td><td class="num">48.66</td><td class="num">48.47</td><td class="num">50.24</td><td class="num">50.32</td><td class="num">50.75</td><td class="num best-red">50.27</td></tr>
+                <tr><td>ESCI US</td><td class="num">80.11</td><td class="num">79.99</td><td class="num">80.29</td><td class="num">80.25</td><td class="num">80.33</td><td class="num best-red">80.37</td></tr>
+                <tr><td>ESCI Spain</td><td class="num">78.27</td><td class="num">78.13</td><td class="num">78.85</td><td class="num">78.42</td><td class="num">78.71</td><td class="num best-red">78.79</td></tr>
+                <tr><td>ESCI Japan</td><td class="num">82.85</td><td class="num">82.85</td><td class="num">83.08</td><td class="num">82.75</td><td class="num">83.03</td><td class="num best-red">83.11</td></tr>
+                <tr><td>Jester</td><td class="num">64.47</td><td class="num">64.29</td><td class="num">65.40</td><td class="num">65.01</td><td class="num">65.61</td><td class="num best-red">65.50</td></tr>
+                <tr class="summary-row">
+                  <td><strong>Mean (NDCG@10 &times; 100)</strong></td>
+                  <td class="num"><strong>70.82</strong></td>
+                  <td class="num"><strong>70.70</strong></td>
+                  <td class="num"><strong>71.64</strong></td>
+                  <td class="num"><strong>71.29</strong></td>
+                  <td class="num"><strong>71.72</strong></td>
+                  <td class="num best-red"><strong>71.67</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="panel-note">
+            <strong>Key insight:</strong> Training solely on <em>cached</em> rows slightly trails Lite (70.70 vs. 70.82), whereas training solely on <em>uncached</em> rows recovers nearly the entire gain (71.64 vs. 71.67). Lightweight adaptation succeeds by harvesting historical preferences that fall outside the <em>B</em>-row context window.
+          </p>
+        </div>
+
+        <!-- Cluster Count Analysis (Figure 5) -->
+        <div class="split-feature">
+          <figure class="figure-card split-figure">
+            <button class="figure-zoom-btn" type="button" data-zoom="assets/figure5_clusters.png" data-caption="Figure 5. Mean NDCG@10 across eight benchmarks by cluster count C and context budget for TFM-Rank and TFM-Rank Lite.">
+              <img src="assets/figure5_clusters.png" alt="Figure 5: Cluster count heatmap for TFM-Rank and TFM-Rank Lite">
+              <span class="zoom-hint">Click to enlarge</span>
+            </button>
+            <figcaption>
+              <strong>Figure 5. Effect of cluster count <em>C</em> across budgets.</strong>
+            </figcaption>
+          </figure>
+          <div class="split-copy">
+            <span class="section-kicker">RQ4 &middot; Context Specialization vs. Adaptation</span>
+            <h3>Why Frozen and Adapted Rankers Respond Differently to Clustering</h3>
+            <p>
+              For the training-free <strong>TFM-Rank Lite</strong>, multiple clusters consistently boost average accuracy (from <code>0.7020</code> at <em>C</em>=1 to <code>0.7048</code> at <em>C</em>=3&ndash;4), and adaptive validation selection raises Lite further to <code>0.7082</code>—beating a single context in <strong>48 of 56</strong> settings.
+            </p>
+            <p>
+              Once the <strong>Shared Ranking Adapter</strong> incorporates full-history preferences, the trade-off shifts: fewer, broader contexts perform best at tight budgets (&le;1,024 rows), while multi-cluster contexts lead at larger budgets (<em>C</em>=2 reaches <code>0.7373</code> at 8,192 rows, and adaptive selection beats <em>C</em>=1 across all budgets &ge;2,048 rows).
+            </p>
+            <div class="advice-box">
+              <strong>Deployment Guidance:</strong> Use <strong>TFM-Rank</strong> when context windows are tight and histories remain stable across many requests; choose <strong>TFM-Rank Lite</strong> when histories refresh frequently or large contexts are affordable.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RQ5: Efficiency & Scalability -->
+    <section id="efficiency" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">RQ5 &middot; Serving Efficiency &amp; Single-GPU Scale</span>
+          <h2>Millisecond Online Latency &amp; Millions of Historical Candidates</h2>
+          <p class="section-lead">Benchmarked on a single NVIDIA RTX 4090 with TabPFN-3.5.</p>
+        </div>
+
+        <figure class="figure-card">
+          <button class="figure-zoom-btn" type="button" data-zoom="assets/figure6_efficiency.png" data-caption="Figure 6. Single-GPU serving efficiency on an RTX 4090: (a) 16 consecutive MSLR-WEB30K requests, (b) warm single-request latency across seven workloads, and (c) maximum historical queries processed before GPU out-of-memory.">
+            <img src="assets/figure6_efficiency.png" alt="Figure 6: Serving latency, speedups over Vos, and single-GPU history capacity">
+            <span class="zoom-hint">Click to enlarge</span>
+          </button>
+          <figcaption>
+            <strong>Figure 6. Serving latency and single-GPU capacity (RTX 4090).</strong>
+            (a) 16 consecutive MSLR-WEB30K requests at <em>B</em>=8,192 take 0.48 s for both variants vs. 34.03 s for Vos (98.2% spent fitting contexts).
+            (b) Median warm latency stays between 23.9&ndash;67.6 ms across seven workloads (22&times;&ndash;64&times; faster than Vos, 2.1&times;&ndash;5.0&times; lower peak GPU memory).
+            (c) Both variants process full pools up to 7.29M candidates on Istella while full-context TabPFN runs out of memory on 4 of 5 benchmarks.
+          </figcaption>
+        </figure>
+
+        <div class="cards-3">
+          <div class="stat-card">
+            <div class="stat-big">28.2 ms</div>
+            <div class="stat-title">Warm Latency on MSLR-WEB30K</div>
+            <p>Nearly identical for TFM-Rank (28.2 ms) and Lite (28.3 ms) versus <strong>1,806.6 ms</strong> for Vos—a <strong>64.1&times;</strong> online speedup.</p>
+          </div>
+          <div class="stat-card">
+            <div class="stat-big">4&ndash;5 / 26&ndash;27</div>
+            <div class="stat-title">Break-Even Requests</div>
+            <p>Including offline setup at <em>B</em>=2,048, Lite pays back setup after 4&ndash;5 requests and TFM-Rank after 26&ndash;27 requests.</p>
+          </div>
+          <div class="stat-card">
+            <div class="stat-big">2.00 GiB</div>
+            <div class="stat-title">Bounded Peak GPU Memory</div>
+            <p>Fixed cache footprint (2.00 GiB vs. 7.50 GiB for Vos on MSLR-WEB30K) scales to 7.29M historical rows on one GPU.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Start & BibTeX -->
+    <section id="quickstart" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Code &amp; Reproducibility</span>
+          <h2>Quick Start</h2>
+        </div>
+
+        <div class="code-card">
+          <div class="code-header">
+            <span>Python &middot; TFM-Rank Minimal Usage</span>
+            <button class="copy-btn" type="button" data-copy="code-snippet">Copy</button>
+          </div>
+          <pre id="code-snippet"><code>from tfm_rank import Queries, TabPFN35, TFMRank, ndcg10
+
+history = Queries(X_train, qid_train, y_train)
+validation = Queries(X_val, qid_val, y_val)
+test = Queries(X_test, qid_test, y_test)
+
+backbone = TabPFN35("/path/to/tabpfn-3.5-regressor.safetensors", device="cuda")
+ranker = TFMRank(backbone, budget=1024, search=True, seed=17, device="cuda")
+ranker.fit(history, validation)  # set lite=True for training-free TFM-Rank Lite
+
+scores = ranker.predict(test.X, test.qid)
+print(f"Test NDCG@10: {ndcg10(test, scores):.4f}")</code></pre>
+        </div>
+
+        <div id="citation" class="citation-block">
+          <div class="section-header compact">
+            <span class="section-kicker">Citation</span>
+            <h2>BibTeX</h2>
+          </div>
+          <div class="code-card">
+            <div class="code-header">
+              <span>BibTeX</span>
+              <button class="copy-btn" type="button" data-copy="bibtex-snippet">Copy</button>
+            </div>
+            <pre id="bibtex-snippet"><code>@article{sun2026tfmrank,
+  title   = {TFM-Rank: Efficient In-Context Learning to Rank with Tabular Foundation Models},
+  author  = {Sun, Maojun and Yuan, Yancheng and Jiang, Binyan and Han, Ruijian and Huang, Jian},
+  journal = {Preprint},
+  year    = {2026}
+}</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><strong>TFM-Rank</strong> &middot; Efficient In-Context Learning to Rank with Tabular Foundation Models</span>
+      <div class="footer-links">
+        <a href="#citation">Paper</a>
+        <a href="https://github.com/Stephen-SMJ/TFM-Rank" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://huggingface.co/" target="_blank" rel="noopener noreferrer">Hugging Face</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div id="lightbox" class="lightbox" aria-hidden="true" role="dialog" aria-label="Enlarged figure preview">
+    <button class="lightbox-close" type="button" aria-label="Close preview">&times;</button>
+    <div class="lightbox-content">
+      <img id="lightbox-img" src="" alt="">
+      <p id="lightbox-caption"></p>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

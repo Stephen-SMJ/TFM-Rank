@@ -1,4 +1,4 @@
-"""Query-safe supervision and the shared residual ranking adapter."""
+"""Leakage-free cross-fitting, NDCG-weighted RankNet, and the shared ranking adapter."""
 
 from copy import deepcopy
 
@@ -11,11 +11,14 @@ from .routing import Queries, context, route
 
 
 def training_contexts(history, vectors, labels, centers, contexts, seed):
-    """Yield (destination, target rows, replacement context or None).
+    """Generate leakage-free supervision contexts for every historical query.
 
-    A list that contributed even one row to any context is scored from
-    the opposite fold. Untouched lists reuse their deployed predictor.
-    Centers stay fixed in both folds.
+    Yields ``(cluster_idx, target_rows, replacement_context)`` tuples:
+    - Queries absent from all deployed contexts reuse their cached predictor
+      directly (``replacement_context is None``).
+    - Queries with at least one cached row are scored using a two-fold split by
+      query, constructing contexts from the opposite fold with fixed centers so
+      no query ever appears in its own context.
     """
     dest = route(vectors, centers)[history.owner]
     touched = np.zeros(len(history.ids), dtype=bool)
@@ -41,7 +44,13 @@ def training_contexts(history, vectors, labels, centers, contexts, seed):
 
 
 def ranknet(scores, grades, valid):
-    """NDCG@10 swap weights detached from the gradient. One loss per list."""
+    """Compute NDCG@10-weighted pairwise RankNet loss for a batch of lists.
+
+    Each strictly ordered pair ``(i, j)`` with ``y_i > y_j`` is weighted by the
+    absolute NDCG@10 change from swapping their current predicted positions,
+    normalized by the total pair weight per list. Swap weights are detached
+    from autograd within each optimization step.
+    """
     with torch.no_grad():
         gains = (torch.exp2(grades) - 1) * valid
         k = torch.arange(scores.size(1), device=scores.device)
@@ -58,7 +67,13 @@ def ranknet(scores, grades, valid):
 
 
 class Adapter(nn.Module):
-    """One bias-free, zero-output bottleneck shared across all contexts."""
+    """Shared bias-free residual ranking head with zero-initialized output.
+
+    Standardizes and clips frozen TFM representations to ``[-6, 6]``, applies a
+    16-unit SiLU bottleneck (``16 * (d + 1)`` parameters), and outputs a scaled
+    additive score correction. Zero-initializing the output projection ensures
+    initial predictions exactly match TFM-Rank Lite.
+    """
 
     def __init__(self, features, grades):
         super().__init__()
@@ -70,17 +85,24 @@ class Adapter(nn.Module):
         self.register_buffer("scale", grades.std().clamp_min(0.3))
 
     def forward(self, features):
+        """Return unscaled residual corrections ``g_phi(h_tilde)``."""
         h = ((features.float() - self.mean) / self.std).clamp(-6, 6)
         return (F.silu(h @ self.proj) @ self.out).squeeze(-1)
 
     @torch.no_grad()
     def correction(self, features):
+        """Return scaled additive score corrections ``tau * g_phi(h_tilde)`` as NumPy."""
         h = torch.as_tensor(features, device=self.mean.device)
         return (self.scale * self(h)).cpu().numpy()
 
 
 def train_adapter(history, train, validation, evaluate, seed, device):
-    """Select a checkpoint using validation labels only. No test inputs."""
+    """Optimize the shared ranking adapter on mixed-grade historical lists.
+
+    Samples 64 lists per step with AdamW, optimizes NDCG@10-weighted RankNet
+    plus an L2 correction penalty, and selects the best checkpoint among steps
+    16, 48, and 128 using validation NDCG@10.
+    """
     base, features = train
     val_base, val_features = validation
     hi = np.maximum.reduceat(history.y, history.starts)

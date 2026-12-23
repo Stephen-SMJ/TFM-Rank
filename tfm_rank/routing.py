@@ -1,4 +1,4 @@
-"""History-only routing geometry and budgeted, grade-aware contexts."""
+"""Query representations, adaptive clustering, routing, and Anchored Compression."""
 
 from dataclasses import dataclass
 
@@ -10,7 +10,16 @@ from threadpoolctl import threadpool_limits
 
 @dataclass
 class Queries:
-    """One row per candidate. All rows for a query must be contiguous."""
+    """Container for grouped candidate lists in a ranking split.
+
+    Each row represents one candidate item, and all candidates belonging to the
+    same query must appear contiguously.
+
+    Attributes:
+        X: Feature matrix of shape ``(n_rows, n_features)`` with finite values.
+        qid: 1D array of integer or string query identifiers of length ``n_rows``.
+        y: Optional 1D array of integer relevance grades in ``[0, 30]``.
+    """
 
     X: np.ndarray
     qid: np.ndarray
@@ -42,13 +51,21 @@ class Queries:
 
 
 class Geometry:
-    """Fit the feature transformation once, using only the history."""
+    """Query-level feature encoder fitted solely on the historical pool.
+
+    For web and product search (``search=True``), redundant columns with
+    pairwise Spearman correlation above 0.95 are removed and a signed log
+    transform is applied prior to averaging per query. For recommendation
+    (``search=False``), per-query feature means are standardized across
+    historical queries. All nonzero query vectors are L2-normalized.
+    """
 
     def __init__(self, history: Queries, search: bool):
         self.search = search
         self.width = history.X.shape[1]
         self.keep = slice(None)
         if search:
+            # Remove highly correlated columns in input order using Spearman rank correlation.
             ranks = rankdata(history.X, axis=0).astype(np.float32)
             ranks -= ranks.mean(axis=0)
             norms = np.linalg.norm(ranks, axis=0)
@@ -65,6 +82,7 @@ class Geometry:
             self.scale = np.where(std > 1e-8, std, 1)
 
     def _means(self, queries):
+        """Compute per-query mean candidate features."""
         x = queries.X[:, self.keep]
         if self.search:
             x = np.sign(x) * np.log1p(np.abs(x))
@@ -72,6 +90,7 @@ class Geometry:
         return sums / queries.sizes[:, None]
 
     def transform(self, queries: Queries):
+        """Project each query's candidate list to a unit-length routing vector."""
         if queries.X.shape[1] != self.width:
             raise ValueError("Query feature width differs from history")
         x = self._means(queries)
@@ -82,6 +101,11 @@ class Geometry:
 
 
 def cluster(vectors, count, seed):
+    """Partition historical query vectors into ``count`` clusters via k-means.
+
+    Returns cluster assignments and cluster centers (10 random restarts for
+    ``count > 1``).
+    """
     if count == 1:
         return np.zeros(len(vectors), dtype=int), np.zeros((1, vectors.shape[1]))
     with threadpool_limits(limits=1):
@@ -90,12 +114,19 @@ def cluster(vectors, count, seed):
 
 
 def route(vectors, centers):
-    """One destination per list, shared by every candidate in that list."""
+    """Route each query vector to its nearest cluster center (Euclidean distance).
+
+    All candidates within an incoming query share the same routed context.
+    """
     return np.linalg.norm(vectors[:, None, :] - centers[None, :, :], axis=2).argmin(axis=1)
 
 
 def _allocate(sizes, budget, seed):
-    # Largest common depth that fits, capped at each list's actual length.
+    """Distribute ``budget`` rows across selected lists as evenly as possible.
+
+    Finds the largest common cap ``h`` with ``sum(min(n_q, h)) <= budget`` and
+    randomly assigns any leftover single slots to lists with unused candidates.
+    """
     lo, hi = 2, int(sizes.max())
     while lo < hi:
         mid = (lo + hi + 1) // 2
@@ -111,7 +142,12 @@ def _allocate(sizes, budget, seed):
 
 
 def anchors(grades, slots, rng):
-    """Sample without replacement. Keep both extremes when grades differ."""
+    """Select ``slots`` candidates from a list using Anchored Compression.
+
+    Whenever a list contains at least two distinct grades, both the highest and
+    lowest relevance grades are preserved without replacement, guaranteeing the
+    full within-query grade range under any quota ``slots >= 2``.
+    """
     if not 2 <= slots <= len(grades):
         raise ValueError("Each retained list needs at least two rows")
     order = rng.permutation(len(grades))
@@ -125,7 +161,13 @@ def anchors(grades, slots, rng):
 
 
 def context(history: Queries, vectors, labels, center, index, budget, seed):
-    """Return row offsets in the original order, never sorted by grade."""
+    """Construct a compressed ``budget``-row context for cluster ``index``.
+
+    Selects up to ``budget // 2`` historical queries (borrowing nearest queries
+    outside the cluster only if the cluster contains fewer than ``budget`` rows),
+    allocates balanced per-query quotas, and applies Anchored Compression.
+    Returned row indices preserve original input order without grade sorting.
+    """
     if budget < 2 or budget > len(history.X) or np.any(history.sizes < 2):
         raise ValueError("Infeasible budget or singleton historical query")
     if budget == len(history.X):

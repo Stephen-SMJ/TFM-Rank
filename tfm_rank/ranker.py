@@ -1,4 +1,4 @@
-"""Fit a bank once per history, then rank unseen candidate lists."""
+"""Main TFM-Rank / TFM-Rank Lite estimator and tie-aware NDCG@10 evaluation."""
 
 import numpy as np
 
@@ -6,7 +6,11 @@ from .routing import Geometry, Queries, cluster, context, route
 
 
 def ndcg10(queries: Queries, scores):
-    """Macro NDCG@10. Average score ties exactly, skip zero-IDCG queries."""
+    """Compute tie-aware macro NDCG@10 over queries with positive ideal gain.
+
+    Uses exponential gains ``2^y - 1``, averages gains exactly across tied
+    predicted scores, and skips lists whose ideal DCG is zero.
+    """
     scores = np.asarray(scores, dtype=float)
     if queries.y is None or scores.shape != queries.y.shape or not np.isfinite(scores).all():
         raise ValueError("Need labeled queries and one finite score per row")
@@ -60,7 +64,25 @@ class _Outputs:
 
 
 class TFMRank:
-    """A callable backbone fits one context and returns a predictor."""
+    """In-context learning to rank with adaptive query clustering and caching.
+
+    Builds a bank of ``C*`` reusable ``budget``-row contexts via Adaptive Query
+    Clustering and Anchored Compression, routes each incoming query to its
+    nearest cluster center, and optionally trains a shared pairwise ranking
+    adapter on top of the frozen backbone's representations.
+
+    Args:
+        backbone: Callable ``(X, y) -> predictor`` implementing
+            ``predictor.predict(X, embeddings=bool) -> (scores, features)``.
+        budget: Even number of historical candidate rows per cached context.
+        search: Use search-oriented routing features (Spearman deduplication and
+            signed log transform) when ``True``, or standardized query means for
+            recommendation tasks when ``False``.
+        seed: Random seed controlling clustering, compression, and optimization.
+        lite: When ``True``, run the training-free TFM-Rank Lite variant.
+        counts: Candidate cluster counts evaluated on validation data.
+        device: Torch device used for adapter optimization and inference.
+    """
 
     def __init__(
         self,
@@ -82,6 +104,7 @@ class TFMRank:
         self.device = device
 
     def fit(self, history: Queries, validation: Queries):
+        """Select cluster count ``C*``, cache cluster contexts, and fit adapter."""
         if history.y is None or validation.y is None:
             raise ValueError("Fit needs grades for history and validation")
         if np.intersect1d(history.ids, validation.ids).size:
@@ -167,7 +190,7 @@ class TFMRank:
         return out.finish()
 
     def predict(self, X, qid):
-        """Return candidate scores in input order. Rank descending within each query."""
+        """Score candidates in input order (rank descending within each query)."""
         if not getattr(self, "bank_", None):
             raise RuntimeError("Call fit before predict")
         base, h = self._encode(Queries(X, qid), self.adapter_ is not None)

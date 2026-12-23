@@ -1,120 +1,190 @@
-# TFM-Rank
+<div align="center">
 
-TFM-Rank reuses a small set of fitted tabular models to rank candidate lists.
-It clusters historical queries, compresses each cluster into a labeled context,
-and routes an incoming list to one fitted model. A shared adapter learns a
-score correction from within-query preferences. **TFM-Rank Lite** uses the same
-contexts and routes and skips the adapter.
+<h1>TFM-Rank: Efficient In-Context Learning to Rank<br>with Tabular Foundation Models</h1>
 
-This repository contains the core method and a single-split evaluation entry
-point. It does not redistribute benchmark data, model weights, or training
-artifacts. Dataset preparation, the baseline suite and timing harness are outside
-its scope.
+<p>
+  <a href="https://stephen-smj.github.io/TFM-Rank/"><img src="https://img.shields.io/badge/Project-Website-1E40AF?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Project Website"></a>
+  <a href="#citation"><img src="https://img.shields.io/badge/Paper-PDF-B91C1C?style=for-the-badge&logo=arxiv&logoColor=white" alt="Paper"></a>
+  <a href="https://github.com/Stephen-SMJ/TFM-Rank"><img src="https://img.shields.io/badge/GitHub-Code-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub"></a>
+  <a href="https://huggingface.co/"><img src="https://img.shields.io/badge/Hugging%20Face-Models%20%26%20Data-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black" alt="Hugging Face"></a>
+</p>
 
-## Quick start
+<p>
+  <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+">
+  <img src="https://img.shields.io/badge/PyTorch-2.2%2B-EE4C2C?style=flat-square&logo=pytorch&logoColor=white" alt="PyTorch 2.2+">
+  <img src="https://img.shields.io/badge/Backbones-TabPFN%20%7C%20TabICLv2%20%7C%20LimiX-6D28D9?style=flat-square" alt="Backbones">
+</p>
 
-Use Python 3.11 in a fresh environment. These checks run on CPU without weights
-or network access after installation.
+<p>
+  <strong>Adaptive Query Clustering</strong> · <strong>Anchored Compression</strong> · <strong>Shared Ranking Adapter</strong> · <strong>Training-Free TFM-Rank Lite</strong>
+</p>
+
+</div>
+
+---
+
+<div align="center">
+  <img src="assets/figure1_pareto.png" alt="TFM-Rank Pareto frontier across 26 configurations" width="88%">
+  <br>
+  <em>
+    <strong>Figure 1.</strong> Mean NDCG@10 versus end-to-end runtime (160 queries) across 26 configurations, 8 search and recommendation benchmarks, and 7 context budgets (128 to 8,192 rows). <strong>TFM-Rank</strong> ranks first overall (<strong>0.7167</strong> NDCG@10) and <strong>TFM-Rank Lite</strong> achieves <strong>48.7&times;</strong> speedup over per-query retrieval, placing both variants on the Pareto frontier.
+  </em>
+</div>
+
+---
+
+## Highlights
+
+- **Top-Ranked Accuracy & Pareto Efficiency:** Across 8 benchmarks (MSLR-WEB30K, Yahoo! Set 1, Istella, Amazon ESCI US/ES/JP, MovieLens 1M, Jester) and 7 budgets, **TFM-Rank** ranks **#1 among 26 configurations** (`0.7167` mean NDCG@10), outperforming fine-tuned MixturePFN at **5.5&times;** higher speed and per-query retrieval (Vos) by **+2.63 NDCG@10 points** at **7.3&times;** higher speed.
+- **Ultra-Fast Training-Free Variant:** **TFM-Rank Lite** skips adapter training while reaching `0.7082` mean NDCG@10, delivering a **48.7&times;** end-to-end speedup over per-query retrieval and **36.3&times;** over MixturePFN.
+- **8&times; Context Efficiency:** With only **128 context rows** per request, TFM-Rank reaches `0.6951` mean NDCG@10—matching per-query retrieval using **1,024 rows** (`0.6940`).
+- **Generalizes Across 6 TFM Backbones:** Both TFM-Rank and TFM-Rank Lite outperform per-query retrieval and random selection in **all 42/42** backbone–budget combinations across TabPFN-2.6, TabPFN-3, TabPFN-3.5, TabICLv2, LimiX-16M, and LimiX-2.
+- **Millions of Candidates on a Single GPU:** Warm serving latency stays at **26.7–67.6 ms** (**22&times;–64&times;** faster than per-query retrieval), scaling to **7.29 million historical candidates** (23,107 queries on Istella) on a single RTX 4090.
+
+---
+
+## Method Overview
+
+<div align="center">
+  <img src="assets/figure2_overview.png" alt="Overview of TFM-Rank" width="96%">
+  <br>
+  <em>
+    <strong>Figure 2.</strong> Overview of <strong>TFM-Rank</strong>. Historical queries are clustered and compressed via Anchored Compression into reusable cached contexts. Incoming queries route to their nearest cluster center, and a lightweight shared adapter refines the frozen TFM's scores using NDCG@10-weighted pairwise preferences. <strong>TFM-Rank Lite</strong> omits the adapter.
+  </em>
+</div>
+
+<br>
+
+TFM-Rank resolves the accuracy–efficiency trade-off of in-context learning to rank with three modular components:
+
+1. **Adaptive Query Clustering & Routing (`tfm_rank/routing.py`):** Summarizes each query by its candidate feature distribution, partitions historical queries into $C^\star \in \{1,2,3,4\}$ clusters selected via validation NDCG@10, and routes every incoming list to its nearest cluster center so all candidates share a cached context.
+2. **Anchored Compression (`tfm_rank/routing.py`):** Allocates balanced per-query quotas within each cluster's $B$-row budget and retains both highest- and lowest-grade items per list, guaranteeing preservation of within-query relevance contrasts.
+3. **Shared Ranking Adapter (`tfm_rank/adapter.py`):** Trains a single zero-initialized 16-unit SiLU residual head ($16{,}400$ parameters for 1,024-dim TabPFN-3.5 embeddings) across all clusters using leakage-free two-fold cross-fitting and NDCG@10-weighted RankNet loss, capturing preferences from historical items outside the $B$-row context window.
+
+---
+
+## Key Results
+
+### Cross-Backbone Generalization (8 Benchmarks &times; 7 Budgets)
+
+| Backbone | TFM-Rank | TFM-Rank Lite | Vos (Per-Query) | Random | Speedup vs. Vos (Rank / Lite) |
+|---|---:|---:|---:|---:|---:|
+| **TabPFN-2.6** | **0.7083** | 0.7050 | 0.6900 | 0.6773 | `5.1x` / `43.4x` |
+| **TabPFN-3** | **0.7103** | 0.7022 | 0.6761 | 0.6741 | `5.5x` / `43.3x` |
+| **TabPFN-3.5** | **0.7167** | 0.7082 | 0.6904 | 0.6764 | `7.5x` / `55.7x` |
+| **TabICLv2** | **0.7105** | 0.7015 | 0.6833 | 0.6711 | `4.7x` / `50.8x` |
+| **LimiX-16M** | **0.7057** | 0.6939 | 0.6768 | 0.6562 | `2.1x` / `34.5x` |
+| **LimiX-2** | **0.7138** | 0.7107 | 0.6806 | 0.6599 | `2.2x` / `30.8x` |
+| **Mean (42 combinations)** | **0.7109** | **0.7036** | 0.6829 | 0.6692 | **`2.8x` / `36.1x`** |
+
+---
+
+## Installation & Quick Start
+
+### 1. Install
 
 ```bash
+git clone https://github.com/Stephen-SMJ/TFM-Rank.git
+cd TFM-Rank
+
+# Core package (Python 3.11+)
 python -m pip install -e .
+
+# Optional: install TabPFN-3.5 backbone dependency
+python -m pip install -e '.[tabpfn]'
+```
+
+### 2. Run the Instant CPU Demo & Unit Tests
+
+```bash
+# Run TFM-Rank and TFM-Rank Lite on a synthetic ranking benchmark
 python run.py --demo
 python run.py --demo --lite
+
+# Run the full unit test suite
 python -m unittest discover -s tests -v
 ```
 
-The demo generates 48 query lists and uses Ridge to exercise the interfaces.
-Its score is a smoke test. To run the paper backbone on the same generated
-lists, provide a compatible local **TabPFN-3.5 regression** checkpoint.
+### 3. Run with TabPFN-3.5
+
+Provide a local **TabPFN-3.5 regression** checkpoint (`.safetensors`):
 
 ```bash
-python -m pip install -e '.[tabpfn]'
-python run.py --demo --checkpoint /path/to/model.safetensors
+# Synthetic demo with TabPFN-3.5
+python run.py --demo --checkpoint /path/to/tabpfn-3.5-regressor.safetensors --device cuda
+
+# Custom ranking dataset (.npz)
+python run.py \
+  --data data/split.npz \
+  --checkpoint /path/to/tabpfn-3.5-regressor.safetensors \
+  --device cuda \
+  --budget 1024 \
+  --seed 17 \
+  --search \
+  --save predictions.npz
 ```
 
-The backbone wrapper targets the output projection in the TabPFN package
-version pinned in `pyproject.toml`. It averages the input representations of
-four ensemble members and preserves the native regression score. Obtain the
-checkpoint separately under the provider's terms. No API key is required by
-this repository.
+- Pass `--search` for web or product search tasks (uses Spearman deduplication + signed-log routing features).
+- Omit `--search` for recommendation tasks (uses standardized query-mean routing features).
+- Pass `--lite` to run the training-free **TFM-Rank Lite** variant.
 
-## Run on your own data
+---
 
-Prepare one NPZ archive. Each split contains a feature matrix, an array of
-query IDs, and relevance grades. The ID and grade arrays must be one-dimensional.
-
-| Split | Numeric features, shape (rows, features) | Query IDs | Integer grades |
-|---|---|---|---|
-| History | `X_train` | `qid_train` | `y_train` |
-| Validation | `X_val` | `qid_val` | `y_val` |
-| Test | `X_test` | `qid_test` | `y_test` |
-
-Use finite features with the same columns in every split. Supply disjoint
-query IDs of the same type across splits. Store IDs as integers or fixed-width
-strings. Keep each list contiguous in its original candidate order. A history
-needs at least two lists, each containing at least two candidates. Grades run
-from 0 to 30 with larger values preferred. Use a budget that gives TabPFN at
-least two distinct grades in each fitted context.
-
-```bash
-python run.py --data data/split.npz --checkpoint /path/to/model.safetensors \
-    --device cuda --budget 1024 --seed 17 --search --save predictions.npz
-```
-
-Use `--search` for web or product search. It removes highly correlated columns
-and applies a signed log transformation for routing only. Omit the flag for
-recommendation tasks, where routing uses standardized query means. Both paths
-normalize query vectors and pass the original features to the backbone. Add
-`--lite` to skip adapter training. The optional output contains the original
-`qid`, a `score` for each input row, and its one-based `rank` within its query.
-Evaluation averages NDCG@10 over queries with nonzero ideal gain and uses the
-expected gain across tied scores. The exported ranking resolves ties stably.
-
-## Reuse a fitted ranker
+## Python API
 
 ```python
-from tfm_rank import Queries, TabPFN35, TFMRank
+from tfm_rank import Queries, TabPFN35, TFMRank, ndcg10
 
+# Wrap contiguous query-grouped arrays into Queries objects
 history = Queries(X_train, qid_train, y_train)
 validation = Queries(X_val, qid_val, y_val)
-backbone = TabPFN35(checkpoint, device="cuda")
-ranker = TFMRank(backbone, budget=1024, seed=17, device="cuda", search=True)
+test = Queries(X_test, qid_test, y_test)
+
+# Initialize TabPFN-3.5 backbone and fit TFM-Rank (set lite=True for TFM-Rank Lite)
+backbone = TabPFN35("/path/to/tabpfn-3.5-regressor.safetensors", device="cuda")
+ranker = TFMRank(backbone, budget=1024, search=True, seed=17, device="cuda")
 ranker.fit(history, validation)
-scores = ranker.predict(X_test, qid_test)
+
+# Score unseen candidate lists (reuses cached contexts with no refitting)
+scores = ranker.predict(test.X, test.qid)
+print(f"Test NDCG@10: {ndcg10(test, scores):.4f}")
 ```
 
-Call `predict` repeatedly with complete, unlabeled lists. Each call returns
-scores in input order. Rank in descending order **within each query**.
+### Custom Dataset Format (`.npz`)
 
-## Experimental protocol
+Prepare a single `.npz` archive containing disjoint `train`, `val`, and `test` splits with finite numeric features, contiguous query groups, and integer relevance grades in `[0, 30]`:
 
-- **Budget.** B is an even row limit per context. With C clusters the deployed
-  bank holds C contexts of B rows each. A request accesses one. Short clusters
-  borrow nearby historical lists. Each retained list gets at least two rows.
-  The sampler preserves the highest and lowest grades when they differ.
-- **Selection.** At setup, validation NDCG@10 selects C from 1 through 4 before
-  adapter training. Ties favor fewer clusters. The code skips counts that exceed
-  the number of distinct query vectors. It rebuilds the winning bank after the
-  sweep to limit peak memory. To fix C in an ablation, pass e.g. `counts=(1,)`.
-- **Supervision.** Every historical list with multiple grades is eligible,
-  including rows omitted by compression. For a list represented in any context,
-  a two-fold split excludes its entire query from the context used to generate
-  training features. Other lists reuse the deployed predictors. The centers stay
-  fixed. When a fold contains fewer than B rows, all its rows are used.
-- **Adaptation.** One zero-output 16-unit residual head is shared across the bank.
-  Training uses NDCG@10-weighted RankNet with a correction penalty. Validation
-  selects among steps 16, 48 and 128. Test grades are used only for evaluation.
-- **Paper settings.** The main runs use B in {128, 256, 512, 1024, 2048, 4096, 8192},
-  three history draws (17, 29, 43), 356 validation lists and 160 test lists.
-  Supply the corresponding history split for each draw. The seed controls
-  sampling, clustering and training within a supplied split.
+| Split | Features `(n_rows, n_features)` | Query IDs `(n_rows,)` | Relevance Grades `(n_rows,)` |
+|---|---|---|---|
+| **History** | `X_train` | `qid_train` | `y_train` |
+| **Validation** | `X_val` | `qid_val` | `y_val` |
+| **Test** | `X_test` | `qid_test` | `y_test` |
 
-## Code map
+---
 
-| File | Responsibility |
+## Repository Structure
+
+| Path | Description |
 |---|---|
-| [routing.py](tfm_rank/routing.py) | Query geometry, clustering, nearest-center routing and Anchored Compression |
-| [backbone.py](tfm_rank/backbone.py) | Fitted TabPFN-3.5 state, native predictions and candidate embeddings |
-| [adapter.py](tfm_rank/adapter.py) | Query exclusion, weighted RankNet, adapter optimization and checkpoint selection |
-| [ranker.py](tfm_rank/ranker.py) | Validation, reusable inference and tie-aware NDCG@10 |
-| [run.py](run.py) | CLI, synthetic example and ranking export |
+| [`tfm_rank/routing.py`](tfm_rank/routing.py) | Query feature geometry, $k$-means clustering, nearest-center routing, and Anchored Compression |
+| [`tfm_rank/backbone.py`](tfm_rank/backbone.py) | Frozen TabPFN-3.5 cached context fitting and pre-projection representation capture |
+| [`tfm_rank/adapter.py`](tfm_rank/adapter.py) | Leakage-free two-fold cross-fitting, NDCG@10-weighted RankNet loss, and shared residual adapter |
+| [`tfm_rank/ranker.py`](tfm_rank/ranker.py) | Adaptive cluster-count selection, cached online inference, and tie-aware NDCG@10 |
+| [`run.py`](run.py) | CLI entry point, synthetic demo, and prediction exporter |
+| [`tests/`](tests/) | Unit tests covering Anchored Compression, leakage-free cross-fitting, zero-init adapter, and caching |
+| [`pages/`](pages/) | Static academic project website (auto-deployed via GitHub Pages) |
+
+---
+
+## Citation
+
+If you find **TFM-Rank** useful in your research, please consider citing our work:
+
+```bibtex
+@article{sun2026tfmrank,
+  title   = {TFM-Rank: Efficient In-Context Learning to Rank with Tabular Foundation Models},
+  author  = {Sun, Maojun and Yuan, Yancheng and Jiang, Binyan and Han, Ruijian and Huang, Jian},
+  journal = {Preprint},
+  year    = {2026}
+}
+```

@@ -1,4 +1,4 @@
-"""TabPFN-3.5 regression with a reusable fitted context."""
+"""TabPFN-3.5 regression backbone with cached contexts and representation hooks."""
 
 from pathlib import Path
 
@@ -7,13 +7,23 @@ import torch
 
 
 class TabPFN35:
-    """Create one independent predictor per context. Weights stay frozen."""
+    """Callable factory that fits a frozen TabPFN-3.5 regressor on one context.
+
+    Each fitted instance caches its encoded context state on ``device`` so
+    incoming queries routed to the same cluster can be scored without repeating
+    context encoding.
+
+    Args:
+        checkpoint: Path to a local TabPFN-3.5 regression checkpoint file.
+        device: Torch device string (for example, ``"cuda"`` or ``"cpu"``).
+    """
 
     def __init__(self, checkpoint, device="cuda"):
         self.checkpoint = Path(checkpoint).expanduser().resolve(strict=True)
         self.device = device
 
     def __call__(self, X, y):
+        """Fit and cache one TabPFN-3.5 predictor on ``(X, y)``."""
         from tabpfn import TabPFNRegressor
 
         if np.ptp(y) == 0:
@@ -32,11 +42,18 @@ class TabPFN35:
 
 
 class _FittedPFN:
+    """Wrapper around a cached ``TabPFNRegressor`` with optional embedding capture."""
+
     def __init__(self, model):
         self.model = model
 
     def predict(self, X, *, embeddings=False):
-        """Read the input of the native output projection during prediction."""
+        """Score candidates in ``X`` and optionally capture ensemble representations.
+
+        When ``embeddings=True``, attaches a forward pre-hook to the output
+        projection head and returns the ensemble-averaged pre-projection
+        representations in float16 alongside the native regression predictions.
+        """
         if not embeddings:
             return self.model.predict(X), None
 
