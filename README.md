@@ -172,7 +172,7 @@ Prepare a single `.npz` archive containing disjoint `train`, `val`, and `test` s
 | [`tfm_rank/ranker.py`](tfm_rank/ranker.py) | Adaptive cluster-count selection, cached online inference, and tie-aware NDCG@10 |
 | [`run.py`](run.py) | CLI entry point, synthetic demo, and prediction exporter |
 | [`tests/`](tests/) | Unit tests covering Anchored Compression, leakage-free cross-fitting, zero-init adapter, and caching |
-| [`pages/`](pages/) | Static academic project website (auto-deployed via GitHub Pages) |
+| [`docs/`](docs/) | Static academic project website (deployed via GitHub Pages `/docs`) |
 
 ---
 
