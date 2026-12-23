@@ -106,12 +106,13 @@ body {
 
 .hero-title {
   margin: 0 auto 16px;
-  max-width: 860px;
+  max-width: 960px;
   font-family: var(--font-serif);
-  font-size: clamp(1.95rem, 3.8vw, 2.85rem);
+  font-size: clamp(1.45rem, 2.85vw, 2.25rem);
   font-weight: 700;
-  line-height: 1.18;
+  line-height: 1.22;
   letter-spacing: -0.02em;
+  text-wrap: balance;
   color: var(--ink);
 }
 
