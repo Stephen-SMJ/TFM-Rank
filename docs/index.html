@@ -70,7 +70,7 @@
           <div class="kpi-card">
             <div class="kpi-value">42 / 42</div>
             <div class="kpi-label">Cross-Backbone Wins</div>
-            <div class="kpi-sub">Both variants exceed Vos and random across 6 TFMs</div>
+            <div class="kpi-sub">Both variants exceed per-query retrieval and random across 6 TFMs</div>
           </div>
           <div class="kpi-card">
             <div class="kpi-value">7.29M</div>
@@ -160,18 +160,18 @@
             <span class="zoom-hint">Click to enlarge</span>
           </button>
           <figcaption>
-            <strong>Figure 3.</strong> Test NDCG@10 across budgets from 128 to 8,192 rows (averaged over three historical pool draws with TabPFN-3.5). TFM-Rank outperforms tuned GBDT in all 56 task&ndash;budget settings and outperforms Vos in 50 of 56.
+            <strong>Figure 3.</strong> Test NDCG@10 across budgets from 128 to 8,192 rows (averaged over three historical pool draws with TabPFN-3.5). TFM-Rank outperforms tuned GBDT in all 56 task&ndash;budget settings and outperforms per-query retrieval in 50 of 56.
           </figcaption>
         </figure>
 
         <div class="callout-row">
           <div class="callout-pill">
             <strong>128 rows matches 1,024 rows</strong>
-            <span>With 128 context rows per request, TFM-Rank reaches 0.6951 mean NDCG@10, comparable to Vos with 1,024 rows (0.6940).</span>
+            <span>With 128 context rows per request, TFM-Rank reaches 0.6951 mean NDCG@10, comparable to per-query retrieval with 1,024 rows (0.6940).</span>
           </div>
           <div class="callout-pill">
             <strong>Largest gains at small budgets</strong>
-            <span>At <em>B</em> = 128, TFM-Rank leads Vos by 5.41 points on average, including 13.60 points on Istella and 5.09 on MSLR-WEB30K.</span>
+            <span>At <em>B</em> = 128, TFM-Rank leads per-query retrieval by 5.41 points on average, including 13.60 points on Istella and 5.09 on MSLR-WEB30K.</span>
           </div>
           <div class="callout-pill">
             <strong>56 / 56 over tuned GBDT</strong>
@@ -186,7 +186,7 @@
       <div class="container">
         <div class="section-header">
           <h2>Cross-Backbone Generalization</h2>
-          <p class="section-lead">Across six backbones from the TabPFN, TabICLv2, and LimiX families, both variants outperform Vos and random selection in all 42 backbone&ndash;budget combinations.</p>
+          <p class="section-lead">Across six backbones from the TabPFN, TabICLv2, and LimiX families, both variants outperform per-query retrieval and random selection in all 42 backbone&ndash;budget combinations.</p>
         </div>
 
         <figure class="figure-card">
@@ -206,7 +206,7 @@
                 <th>Backbone</th>
                 <th class="num">TFM-Rank</th>
                 <th class="num">TFM-Rank Lite</th>
-                <th class="num">Vos</th>
+                <th class="num">Per-Query Retrieval</th>
                 <th class="num">Random</th>
                 <th class="num">TFM-Rank Speedup</th>
                 <th class="num">Lite Speedup</th>
@@ -413,12 +413,12 @@
 
         <figure class="figure-card">
           <button class="figure-zoom-btn" type="button" data-zoom="assets/figure6_efficiency.png" data-caption="Figure 6. Single-GPU efficiency on an RTX 4090: (a) 16 consecutive MSLR-WEB30K requests, (b) warm single-request latency across seven workloads, and (c) largest history processed before GPU out-of-memory.">
-            <img src="assets/figure6_efficiency.png" alt="Figure 6: Serving latency, speedups over Vos, and single-GPU history capacity">
+            <img src="assets/figure6_efficiency.png" alt="Figure 6: Serving latency, speedups over per-query retrieval, and single-GPU history capacity">
             <span class="zoom-hint">Click to enlarge</span>
           </button>
           <figcaption>
-            <strong>Figure 6.</strong> (a) 16 consecutive MSLR-WEB30K requests at <em>B</em>=8,192 take 0.48 s for both variants vs. 34.03 s for Vos (98.2% spent fitting contexts).
-            (b) Median warm latency ranges from 23.9 to 67.6 ms across seven workloads (22&times;&ndash;64&times; faster than Vos, with 2.1&times;&ndash;5.0&times; lower peak GPU memory).
+            <strong>Figure 6.</strong> (a) 16 consecutive MSLR-WEB30K requests at <em>B</em>=8,192 take 0.48 s for both variants vs. 34.03 s for per-query retrieval (98.2% spent fitting contexts).
+            (b) Median warm latency ranges from 23.9 to 67.6 ms across seven workloads (22&times;&ndash;64&times; faster than per-query retrieval, with 2.1&times;&ndash;5.0&times; lower peak GPU memory).
             (c) Both variants process full pools up to 7.29M candidates on Istella while full-context TabPFN runs out of memory on 4 of 5 benchmarks.
           </figcaption>
         </figure>
@@ -427,17 +427,17 @@
           <div class="stat-card">
             <div class="stat-big">28.2 ms</div>
             <div class="stat-title">MSLR-WEB30K Warm Latency</div>
-            <p>Comparable for TFM-Rank (28.2 ms) and Lite (28.3 ms) versus 1,806.6 ms for Vos (64.1&times; speedup).</p>
+            <p>Comparable for TFM-Rank (28.2 ms) and Lite (28.3 ms) versus 1,806.6 ms for per-query retrieval (64.1&times; speedup).</p>
           </div>
           <div class="stat-card">
             <div class="stat-big">4&ndash;5 / 26&ndash;27</div>
             <div class="stat-title">Break-Even Requests</div>
-            <p>Including offline setup at <em>B</em>=2,048, cumulative runtime falls below Vos after 4&ndash;5 requests for Lite and 26&ndash;27 for TFM-Rank.</p>
+            <p>Including offline setup at <em>B</em>=2,048, cumulative runtime falls below per-query retrieval after 4&ndash;5 requests for Lite and 26&ndash;27 for TFM-Rank.</p>
           </div>
           <div class="stat-card">
             <div class="stat-big">2.00 GiB</div>
             <div class="stat-title">Peak GPU Memory</div>
-            <p>Bounded cache footprint on MSLR-WEB30K (vs. 7.50 GiB for Vos), scaling to 7.29M Istella candidates on one GPU.</p>
+            <p>Bounded cache footprint on MSLR-WEB30K (vs. 7.50 GiB for per-query retrieval), scaling to 7.29M Istella candidates on one GPU.</p>
           </div>
         </div>
       </div>

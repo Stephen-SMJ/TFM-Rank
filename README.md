@@ -35,7 +35,7 @@
 
 ## Highlights
 
-- **Ranking accuracy and efficiency:** Across 8 benchmarks (MSLR-WEB30K, Yahoo! Set 1, Istella, Amazon ESCI US/ES/JP, MovieLens 1M, Jester) and 7 budgets, **TFM-Rank** ranks first among 28 configurations (`0.7167` mean NDCG@10), outperforming MixturePFN at **5.5&times;** lower runtime and per-query retrieval (Vos) by **+2.63 NDCG@10 points** at **7.3&times;** lower runtime.
+- **Ranking accuracy and efficiency:** Across 8 benchmarks (MSLR-WEB30K, Yahoo! Set 1, Istella, Amazon ESCI US/ES/JP, MovieLens 1M, Jester) and 7 budgets, **TFM-Rank** ranks first among 28 configurations (`0.7167` mean NDCG@10), outperforming MixturePFN at **5.5&times;** lower runtime and per-query retrieval by **+2.63 NDCG@10 points** at **7.3&times;** lower runtime.
 - **Training-free variant:** **TFM-Rank Lite** omits adapter training while reaching `0.7082` mean NDCG@10, achieving a **48.7&times;** end-to-end speedup over per-query retrieval and **36.3&times;** over MixturePFN.
 - **Small-budget performance:** With 128 context rows per request, TFM-Rank reaches `0.6951` mean NDCG@10, comparable to per-query retrieval using 1,024 rows (`0.6940`).
 - **Cross-backbone generalization:** Both TFM-Rank and TFM-Rank Lite outperform per-query retrieval and random selection in all **42/42** backbone-budget combinations across TabPFN-2.6, TabPFN-3, TabPFN-3.5, TabICLv2, LimiX-16M, and LimiX-2.
@@ -67,7 +67,7 @@ TFM-Rank resolves the accuracy–efficiency trade-off of in-context learning to 
 
 ### Cross-Backbone Generalization (8 Benchmarks &times; 7 Budgets)
 
-| Backbone | TFM-Rank | TFM-Rank Lite | Vos (Per-Query) | Random | Speedup vs. Vos (Rank / Lite) |
+| Backbone | TFM-Rank | TFM-Rank Lite | Per-Query Retrieval | Random | Speedup vs. Per-Query (Rank / Lite) |
 |---|---:|---:|---:|---:|---:|
 | **TabPFN-2.6** | **0.7083** | 0.7050 | 0.6900 | 0.6773 | `5.1x` / `43.4x` |
 | **TabPFN-3** | **0.7103** | 0.7022 | 0.6761 | 0.6741 | `5.5x` / `43.3x` |
