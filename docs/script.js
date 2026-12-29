@@ -16,7 +16,7 @@
     });
   });
 
-  // One-click copy for code & BibTeX
+  // One-click copy for code snippets
   document.querySelectorAll(".copy-btn").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const target = document.getElementById(btn.getAttribute("data-copy"));
