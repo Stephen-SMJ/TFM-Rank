@@ -24,10 +24,10 @@
 ---
 
 <div align="center">
-  <img src="assets/figure1_pareto.png" alt="TFM-Rank Pareto frontier across 26 configurations" width="88%">
+  <img src="assets/figure1_pareto.png" alt="TFM-Rank Pareto frontier across 28 configurations" width="88%">
   <br>
   <em>
-    <strong>Figure 1.</strong> Mean NDCG@10 versus end-to-end runtime (160 queries) across 26 configurations, 8 search and recommendation benchmarks, and 7 context budgets (128 to 8,192 rows). <strong>TFM-Rank</strong> ranks first overall (<strong>0.7167</strong> NDCG@10) and <strong>TFM-Rank Lite</strong> achieves <strong>48.7&times;</strong> speedup over per-query retrieval, placing both variants on the Pareto frontier.
+    <strong>Figure 1.</strong> Mean NDCG@10 versus end-to-end runtime (160 queries) across 28 configurations, 8 search and recommendation benchmarks, and 7 context budgets (128 to 8,192 rows). <strong>TFM-Rank</strong> ranks first overall (<strong>0.7167</strong> NDCG@10) and <strong>TFM-Rank Lite</strong> achieves <strong>48.7&times;</strong> speedup over per-query retrieval, placing both variants on the Pareto frontier.
   </em>
 </div>
 
@@ -35,7 +35,7 @@
 
 ## Highlights
 
-- **Ranking accuracy and efficiency:** Across 8 benchmarks (MSLR-WEB30K, Yahoo! Set 1, Istella, Amazon ESCI US/ES/JP, MovieLens 1M, Jester) and 7 budgets, **TFM-Rank** ranks first among 26 configurations (`0.7167` mean NDCG@10), outperforming MixturePFN at **5.5&times;** lower runtime and per-query retrieval (Vos) by **+2.63 NDCG@10 points** at **7.3&times;** lower runtime.
+- **Ranking accuracy and efficiency:** Across 8 benchmarks (MSLR-WEB30K, Yahoo! Set 1, Istella, Amazon ESCI US/ES/JP, MovieLens 1M, Jester) and 7 budgets, **TFM-Rank** ranks first among 28 configurations (`0.7167` mean NDCG@10), outperforming MixturePFN at **5.5&times;** lower runtime and per-query retrieval (Vos) by **+2.63 NDCG@10 points** at **7.3&times;** lower runtime.
 - **Training-free variant:** **TFM-Rank Lite** omits adapter training while reaching `0.7082` mean NDCG@10, achieving a **48.7&times;** end-to-end speedup over per-query retrieval and **36.3&times;** over MixturePFN.
 - **Small-budget performance:** With 128 context rows per request, TFM-Rank reaches `0.6951` mean NDCG@10, comparable to per-query retrieval using 1,024 rows (`0.6940`).
 - **Cross-backbone generalization:** Both TFM-Rank and TFM-Rank Lite outperform per-query retrieval and random selection in all **42/42** backbone-budget combinations across TabPFN-2.6, TabPFN-3, TabPFN-3.5, TabICLv2, LimiX-16M, and LimiX-2.
@@ -135,7 +135,7 @@ python run.py \
 ```python
 from tfm_rank import Queries, TabPFN35, TFMRank, ndcg10
 
-# Wrap contiguous query-grouped arrays into Queries objects
+# Replace with your own contiguous query-grouped arrays (or try: python run.py --demo)
 history = Queries(X_train, qid_train, y_train)
 validation = Queries(X_val, qid_val, y_val)
 test = Queries(X_test, qid_test, y_test)
