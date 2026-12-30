@@ -4,7 +4,7 @@
 
 <p>
   <a href="https://stephen-smj.github.io/TFM-Rank/"><img src="https://img.shields.io/badge/Project-Website-1E40AF?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Project Website"></a>
-  <a href="#citation"><img src="https://img.shields.io/badge/Paper-Preprint-B91C1C?style=for-the-badge&logo=arxiv&logoColor=white" alt="Paper"></a>
+  <a href="https://arxiv.org/abs/2612.46070"><img src="https://img.shields.io/badge/arXiv-2612.46070-B31B1B?style=for-the-badge&logo=arxiv&logoColor=white" alt="arXiv 2612.46070"></a>
   <a href="https://github.com/Stephen-SMJ/TFM-Rank"><img src="https://img.shields.io/badge/GitHub-Code-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub"></a>
   <a href="https://huggingface.co/Stephen-SMJ/TFM-Rank-Adapters"><img src="https://img.shields.io/badge/Hugging%20Face-Adapters-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black" alt="Hugging Face"></a>
 </p>
@@ -181,10 +181,13 @@ Prepare a single `.npz` archive containing disjoint `train`, `val`, and `test` s
 If you find **TFM-Rank** useful in your research, please consider citing our work:
 
 ```bibtex
-@article{sun2026tfmrank,
-  title   = {TFM-Rank: Efficient In-Context Learning to Rank with Tabular Foundation Models},
-  author  = {Sun, Maojun and Yuan, Yancheng and Jiang, Binyan and Han, Ruijian and Huang, Jian},
-  journal = {Preprint},
-  year    = {2026}
+@misc{sun2026tfmrankefficientincontextlearning,
+      title={TFM-Rank: Efficient In-Context Learning to Rank with Tabular Foundation Models},
+      author={Maojun Sun and Yancheng Yuan and Binyan Jiang and Ruijian Han and Jian Huang},
+      year={2026},
+      eprint={2612.46070},
+      archivePrefix={arXiv},
+      primaryClass={cs.IR},
+      url={https://arxiv.org/abs/2612.46070},
 }
 ```
